@@ -2,11 +2,11 @@
 
 ## Coverage and status
 
-I use this document as my permanent Part 3 decision record for **RC-1 — Search the permit register**, including its return-from-permit behavior and the expiry job that affects searchable status. I have consolidated my answers to Q01–Q24 from the temporary review worksheet here. I retain those question IDs for provenance, but I have included the decisions themselves so this document can stand alone after I delete the worksheet.
+I use this document as my permanent Part 3 decision record. The original RC-1 decisions A01–A14 below cover search, its return-from-permit boundary, and the accepted expiry job. The clearly scoped **RC-2 — View a permit** section at the end records RC-2 decisions with their own IDs. I retain question IDs for provenance and include the decisions themselves so neither section depends on a temporary worksheet.
 
 I have resolved every RC-1 review question with a working decision, assumption, or explicit deferral. I list the external confirmations I still need below. These are my decisions for this exercise; I do not claim BA, council, Ops, or Finance sign-off.
 
-I have **not yet completed the Part 3 review for RC-1, RC-2, and RC-3**. I cover RC-2 only at the search-return boundary. I still need to resolve the related renewal conflicts noted below. I have not analyzed RC-4 here.
+I have reviewed and recorded working decisions for RC-1 and RC-2 and completed their four Part 1 artifacts with document-level checks. I have **not yet completed the RC-3 review** or resolved the related renewal conflicts below. I have not analyzed RC-4 here. My RC-2 decisions do not expand RC-1's scope or authorize another journey's business rules. Application implementation and runtime verification remain pending.
 
 I have now written the four Part 1 RC-1 artifacts: the [business flowchart](docs/rc-1/BUSINESS_FLOWCHART.md), [technical flowchart](docs/rc-1/TECHNICAL_FLOWCHART.md), [functional document](docs/rc-1/FUNCTIONAL_DOCUMENT.md), and [technical document](docs/rc-1/TECHNICAL_DOCUMENT.md). I have carried the decisions below into them and checked their source/decision coverage. Application implementation and runtime verification remain pending; document checks are not a claim that the slice already works.
 
@@ -260,4 +260,129 @@ Payment processing itself is explicitly outside the release (`clarifications.md`
 
 ## Temporary worksheet retirement
 
-I have resolved every RC-1 question with a working answer, assumption, or explicit deferral and completed the four RC-1 Part 1 artifacts with those decisions carried through. After checking those documents, I retired the temporary worksheet under the agreed cleanup rule. I retain this permanent record, the source requirements, and the four artifacts; none depends on the worksheet remaining available. I have not claimed that the RC-2/RC-3 reviews or application implementation are complete.
+I have resolved every RC-1 question with a working answer, assumption, or explicit deferral and completed the four RC-1 Part 1 artifacts with those decisions carried through. After checking those documents, I retired the RC-1 temporary worksheet under the agreed cleanup rule. I retain this permanent record, the source requirements, and the four artifacts; none depends on the worksheet remaining available. This retirement concerns RC-1 only; I record RC-2's status separately below. Application implementation remains pending.
+
+## RC-2 — View a permit
+
+### RC-2 scope, authority, and status
+
+I reviewed all three RC-2 acceptance criteria and all clarification messages against the existing RC-1 decisions. I resolved eight worksheet questions with working decisions or deferrals. After reviewing the answers, I received explicit authorization to update this record and create/check all four RC-2 artifacts. I am documenting the slice, not implementing an application. External stakeholder confirmation is not implied by my exercise decisions.
+
+The sources are `requirement/stories.md`, RC-2 at lines 44–55, and `requirement/clarifications.md`, with dated evidence below. RC-2-AC1–AC3 and clarification IDs RC-2-C01–C10 remain stable in the functional document. RC-2-Q01–Q08 identify the reviewed questions; the decisions below stand alone without the worksheet.
+
+**Current delivery status:** I have completed and reviewed the RC-2 [business flowchart](docs/rc-2/BUSINESS_FLOWCHART.md), [technical flowchart](docs/rc-2/TECHNICAL_FLOWCHART.md), [functional document](docs/rc-2/FUNCTIONAL_DOCUMENT.md), and [technical document](docs/rc-2/TECHNICAL_DOCUMENT.md). The source/decision coverage and document checks passed. Mermaid rendering is untested because no renderer was available. Implementation, runtime verification, and external sign-off remain pending. All conditions for retiring the temporary RC-2 worksheet are met.
+
+### RC-2-A01 — What I mean by full permit
+
+**Evidence and gap:** RC-2-AC1 requires the full permit and renewal history (`stories.md`, lines 52–53), but supplies no exhaustive detail schema. The samples contain eight visible fields (lines 101–109). Hall reference data includes district/rate (lines 18–19); their values are absent. RC-1 deliberately defines only a search projection.
+
+**My decision:** I will show permit number, holder name, full hall/purpose names, stored status, current start/end dates, original booking fee, current hall daily rate, renewal history, and a general recorded-event timeline. I will omit district and speculative contacts, attachments, or other fields. Missing required reference values are visible as unavailable; I will not invent them.
+
+**My reason and authority:** In Q01 I accepted the proposed known fields/history and added daily rate. This is my working definition for the exercise, not a BA-approved exhaustive schema. Sarah's request for full names on new screens (22 May, `clarifications.md`, lines 75–79) is compatible and explicitly retained.
+
+### RC-2-A02 — Renewal history and the general timeline
+
+**Evidence and gap:** RC-2-AC1 requires renewal history. RC-3 AC6 describes previous end date, new end date and fee in a kept renewal record (`stories.md`, lines 74–78). Sarah's handover complaint asks who touched what (22 May, `clarifications.md`, lines 64–67). No history examples or complete event catalogue are supplied.
+
+**My decision:** I will show both all recorded renewal entries and a general timeline of all stored permit events, including their recorded descriptions/changes. Each renewal shows its previous end date, new end date, stored fee, and available actor/action time. The same renewal may appear in the renewal section and the timeline as two views of one record; it must not acquire conflicting values or duplicate timeline entries. A successful empty read shows no renewals/events recorded, not a claim that no past action ever occurred outside this system. A failed history read is not an empty history.
+
+**My reason and authority:** In Q02 I explicitly chose both history and timeline. Q03 accepted recorded attribution. A complete capture catalogue is not established merely by choosing a general display, and I will not manufacture missing events or infer them from a permit's current status.
+
+### RC-2-A03 — Honest actor/time attribution
+
+**Evidence and gap:** Sarah's complaint concerns attribution (`clarifications.md`, lines 64–67). Neither stories nor samples provide officer identities, event times, or a staff-identity integration.
+
+**My decision:** I will show recorded actor names and action times in the history/timeline, using **Not recorded** for missing metadata. I will not invent real officers, infer who acted from the holder's name, or manufacture historical timestamps. I will not write a new domain audit event just because a permit is opened or retried.
+
+**My reason and authority:** Q03 accepted this display. My later Q08 answer narrows the scope to showing recorded renewal attribution for now; it defers the capture system to RC-3. This read-only timeline is not a claim that every handover question can be answered from incomplete legacy records.
+
+### RC-2-A04 — Fee display without recalculation or flagging
+
+**Evidence and gap:** The sample fee has no defined detail-summary meaning or currency (`stories.md`, lines 101–109). Renewals have separate amounts (lines 74–78). Finance's cap and Jonathan's actual-invoice requirement govern renewal pricing/preview (`clarifications.md`, lines 18–24, 122–124), not historical charge reconstruction.
+
+**My decision:** I will show the recorded original booking fee and the stored fee for each renewal, separately, to two decimal places without currency symbols/codes. I will add no cumulative fee, outstanding balance, payment screen, or historical repricing. Council Use remains free under Finance's explicit policy. I will preserve recorded amounts rather than silently correct them. I have excluded a discrepancy-flagging system/UI for now; I will retain concerns as documentation for Finance instead.
+
+**My reason and authority:** Q04 accepted the proposed detail breakdown and explicitly removed the flagging-system proposal. I have scoped this decision to RC-2 rather than assuming RC-1's grid decision automatically defined the detail screen. Finance's definitive fee/currency explanation remains unconfirmed.
+
+### RC-2-A05 — Read-only details and the renewal boundary
+
+**Source tension:** RC-2-AC2 says nothing on the screen changes the permit (`stories.md`, line 54), while RC-3 starts renewal from the view (line 67). These can coexist if navigation is separate from editing/saving.
+
+**My decision:** I will keep RC-2's data/history/rate display read-only. A renewal entry point, when that journey is integrated, hands the selected permit reference to a separate RC-3 step. Opening details or choosing that handoff performs no mutation, expiry, fee correction, or renewal confirmation. I leave renewal eligibility, pricing, controls, and persistence to RC-3's review, including its unresolved ACTIVE-versus-expired rule.
+
+**My reason and authority:** In Q05 I accepted the separate-journey boundary and explicitly asked to discuss the action details when reviewing RC-3. I have not approved withdrawal behavior or analyzed RC-4 by defining this boundary.
+
+### RC-2-A06 — Individual-permit printing is deferred
+
+**Evidence and gap:** Sarah reports a wrong permit print layout but tentatively says it may be separate work (22 May, `clarifications.md`, lines 72–73). RC-1's print exclusion was search-only; it could not decide RC-2 printing for me.
+
+**My decision:** I explicitly defer individual-permit printing from RC-2. I will add no print control/layout or individual-permit export feature. The future format/content request remains visible for BA/Sarah confirmation.
+
+**My reason and authority:** Q06 accepts that scoped deferral. I do not present Sarah's tentative message as external approval of my exclusion.
+
+### RC-2-A07 — Current daily rate belongs to each hall
+
+**Evidence and gap:** The story gives each hall a daily rate without supplying values (`stories.md`, lines 18–19). In Q01 I wanted rate information visible; Q07 distinguishes current reference rates from the rates used for historical charges. Original pricing rules and rate history are not supplied.
+
+**My decision:** I will store an independently configurable current daily rate on each hall record and display it as **Current hall daily rate**. Halls can have different rates; I do not require every rate to be unique. Missing values show **Not supplied**, not zero or an inferred rate. Values can be maintained manually in the database for this exercise; officer editing, rate-administration screens, and update APIs are outside scope. Viewing remains read-only.
+
+I will not claim that the current rate necessarily produced the original fee or a past renewal fee, derive rates from sample amounts/durations, or reconstruct a historical rate. Council Use can have a zero charge even when the hall has a nonzero daily rate; the exemption does not zero the hall's shared rate.
+
+**My reason and authority:** Q07 accepts the current-rate suggestion and explicitly requests per-hall database storage with manual maintenance only. This preserves the useful reference field without inventing an explanation of past charges. Actual rate values and Finance's historical basis remain external confirmations.
+
+### RC-2-A08 — Audit capture and acting-officer integration wait for RC-3
+
+**Review change:** In Q03 I initially asked to include capture for officer renewal actions. In my later Q08 answer I explicitly chose to focus on displaying the renewal timeline now and handle the audit-capture system when reviewing RC-3. My later answer supersedes the earlier inclusion.
+
+**My decision:** RC-2 will read stored history only. I defer new audit-capture producers, actor-source integration, and a capture-event catalogue to RC-3. I have not accepted the earlier proposed configured demo officer as an acting identity, a login feature, or capture rules for previews, failures, views, or automatic expiry. I will not silently add any of these while building RC-2 documents.
+
+**My reason and authority:** Q08 provides an explicit working deferral, so I do not need to resolve future producer identity or pricing to document this read-only journey. Stored actors in a clearly synthetic history fixture are demo data, not a newly configured acting officer or a production capture mechanism.
+
+### RC-2-A09 — Shared references, statuses, and return-to-search behavior
+
+**Evidence:** RC-2-AC3 preserves filters (`stories.md`, line 55); RC-1 A10 already explicitly preserves sort/page, refreshes on return and selects a valid page. A02 supplies a unique selected reference, A04 reference-driven halls, and A05/A07 the shared purpose/status values. The BA's numbering/status lists remain tentative (`clarifications.md`, lines 100–107).
+
+**My decision:** I will open the one selected stored reference, not perform a partial detail lookup or invent legacy aliases. I will show all four included stored permit statuses without an ACTIVE-only viewing restriction; draft bookings remain outside the originating register. I will preserve applied filters, sort and page in-session on return, discard unsubmitted edits as already specified, reload choices and refresh results, and use a valid page if the result set changes. I will not add persistence across reloads/logins/devices.
+
+**My reason and authority:** These choices already cover the RC-1/RC-2 boundary, so I have not reopened them or expanded them into another journey. The separate existing expiry job remains outside detail reads. Adding rate/history data for RC-2 does not change RC-1's eight-column search response, sorting, seed baseline, or endpoints.
+
+### RC-2 engineering choices and why I need them
+
+These are implementation designs I choose to make the accepted behavior concrete. I do not claim the source files specified their names, transport formats, or storage layout. They remain unimplemented.
+
+| ID | My choice and requirement basis |
+|---|---|
+| RC-2-E01 | I add one read endpoint, `GET /api/permit-detail?permitNumber=...`, for AC1. Its required complete reference uses exact case-insensitive equality against the existing unique key. A query parameter avoids assuming future numbering cannot contain slashes. I add no mutation, rate-update, capture, or action endpoint. |
+| RC-2-E02 | I extend the existing hall record with nullable decimal `daily_rate` for A07. Null honestly represents the absent source value. I add one stored history-entry projection with optional actor/time and renewal-specific dates/fee. Both history displays derive from that same projection, avoiding duplicate facts. This is a read/fixture schema, not the deferred capture system. |
+| RC-2-E03 | I read the permit, its references/rate and all its history within one read-only serializable transaction, preventing a mixed snapshot under concurrent changes. History failures fail the detail read; missing optional values do not. Reads never write permit/history data. |
+| RC-2-E04 | I order known event instants oldest first, then stable entry ID. Entries with unknown times follow in stable ID order and show **Not recorded**; I do not claim their IDs establish historical chronology. I use ISO transport, two-decimal money strings, readable date labels and explicitly labeled UTC action times. |
+| RC-2-E05 | I preserve the existing in-memory search context, load fresh details on entry/retry, ignore superseded requests, and distinguish not found, unavailable, empty history and absent metadata. I add no live polling or saved-search storage. The optional RC-3 handoff is an interface boundary, not an invented eligibility policy or dead working button. |
+| RC-2-E06 | I keep original source amounts and RC-1 fixtures unchanged. RC-2's isolated synthetic history fixture demonstrates multiple renewals, a general event and missing attribution. Synthetic amounts/names are clearly demo data, not council policy or real acting identities. No actual hall rates are invented for the normal source-backed data. |
+
+### RC-2 external questions and suspected issues
+
+I can proceed under the recorded positions. I would still ask:
+
+| Question or concern | Who I would ask | Working position |
+|---|---|---|
+| Is this the exhaustive required permit detail, and is district or other data needed later? | BA + Permits Officers | Known fields, rate, renewal history and timeline; no speculative fields (A01). |
+| What current rates should be supplied for each hall, and what historical rates/rules explain old charges? | Finance + hall reference-data owner | Per-hall nullable current rate; unavailable label; no reconstruction/repricing (A04/A07). |
+| Which recorded events and actor/time metadata are actually available, and what capture is required for future renewals? | Sarah + BA + Ops; staff-identity owner during RC-3 | Read all stored events; missing metadata visible; producer design deferred (A02/A03/A08). |
+| What final number format/mappings, Council Use classification, lifecycle/time zone, and fee/currency meaning are authoritative? | BA + Finance + legacy team/Ops as applicable | Existing shared assumptions and scoped detail decisions; no new aliases, transitions or currency policy (A04/A09). |
+| What permit print layout and release scope should be approved? | Sarah + BA | Printing explicitly deferred (A06). |
+
+I suspect the following issues could mislead officers, but cannot confirm them from the supplied data:
+
+- A current daily rate may differ from a historical charge basis. I label it as current, retain stored amounts, and make no rate-derived explanation or flagging feature.
+- Missing attribution may leave handover questions unanswered. I display that limitation rather than promise complete auditing or create events during a read.
+- Source samples supply no renewal history; absence from an illustrative table is not evidence that a real permit was never renewed. Empty demo histories are explicit fixture choices, not a claim about client records.
+- A number-format change may need migration/alias strategy; I have not invented one.
+- A concurrent renewal or expiry can make an earlier screen snapshot stale. I specify a consistent read and refresh on re-entry, not live truth or action eligibility from stale display data.
+
+### RC-2 propagation and worksheet retirement
+
+I carried RC-2-A01–A09 and RC-2-E01–E06 into the applicable sections/steps of the four artifacts, using RC-2-AC1–AC3 and RC-2-C01–C10 for source traceability. The functional document contains the source-to-artifact matrix and actual review limits; the technical document contains planned verification V01–V16. I reread the original stories/clarifications independently of the generated documents, checked substantive coverage and reverse design provenance, and checked negative rules, failures, missing-value boundaries and return behavior.
+
+I also checked links, embedded JSON, renewal/timeline parity, fixture ordering, money/date examples, diagram node references, and separation of business and technical audiences. Hash comparisons confirmed that source/workflow files, all four RC-1 artifacts, and the original RC-1 decision body were preserved. These are document checks and an agent review procedure, not a running application or an independently enforced requirement checker. I could not test Mermaid rendering because no renderer was available.
+
+I retired the temporary RC-2 worksheet after every question had a working answer or deferral and all four artifacts passed these document checks. This permanent section retains the decisions, reasons, authority, superseding Q08 deferral and outstanding confirmations without depending on that worksheet. Implementation and runtime testing remain outside this authorized work.
