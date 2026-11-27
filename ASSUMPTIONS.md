@@ -1,0 +1,263 @@
+# Assumptions and requirement decisions
+
+## Coverage and status
+
+I use this document as my permanent Part 3 decision record for **RC-1 — Search the permit register**, including its return-from-permit behavior and the expiry job that affects searchable status. I have consolidated my answers to Q01–Q24 from the temporary review worksheet here. I retain those question IDs for provenance, but I have included the decisions themselves so this document can stand alone after I delete the worksheet.
+
+I have resolved every RC-1 review question with a working decision, assumption, or explicit deferral. I list the external confirmations I still need below. These are my decisions for this exercise; I do not claim BA, council, Ops, or Finance sign-off.
+
+I have **not yet completed the Part 3 review for RC-1, RC-2, and RC-3**. I cover RC-2 only at the search-return boundary. I still need to resolve the related renewal conflicts noted below. I have not analyzed RC-4 here.
+
+I have now written the four Part 1 RC-1 artifacts: the [business flowchart](docs/rc-1/BUSINESS_FLOWCHART.md), [technical flowchart](docs/rc-1/TECHNICAL_FLOWCHART.md), [functional document](docs/rc-1/FUNCTIONAL_DOCUMENT.md), and [technical document](docs/rc-1/TECHNICAL_DOCUMENT.md). I have carried the decisions below into them and checked their source/decision coverage. Application implementation and runtime verification remain pending; document checks are not a claim that the slice already works.
+
+## Sources and decision rules
+
+I based my review on:
+
+- [Signed-off stories, version 1.2, 30 April 2026](requirement/stories.md).
+- [Post-sign-off clarifications](requirement/clarifications.md), identified below by author, date, and line numbers.
+- [Build brief, Part 3](BRIEF.md), which requires conflicts, decisions and reasons, visible assumptions, stakeholder questions, and unconfirmed concerns.
+- My review answers, summarized in each decision below. Where I changed an earlier proposal in a later answer, I use my later answer.
+
+I used these rules to decide what to build:
+
+1. I preserve explicit requirements unless I document a decision to change them. I treat a later email as evidence of a change request, not automatic approval of every suggested change.
+2. I record where my decisions for this exercise diverge from the signed-off story. I do not attribute my decisions to external stakeholders.
+3. I incorporate explicit clarifications that add compatible requirements, while distinguishing an explicit policy from my assumed data representation or UI choice.
+4. Where the sources are silent, I state my working assumption and expose its effect. I do not manufacture identifiers, reference data, money rules, or stakeholder approvals.
+5. I record deferred requests explicitly. My deferral resolves current build scope without settling the eventual design.
+6. I do not transfer a rule between journeys without support: renewal pricing does not redefine the original booking fee, and action eligibility does not restrict register visibility.
+
+## Decisions and assumptions
+
+### A01 — Default and selectable sorting
+
+**Classification:** Source conflict I resolved and scope I added. **Review provenance:** Q01, Q12–Q14.
+
+**Conflict:** RC-1 AC3 requires most recently created first (`stories.md`, line 36). Jonathan Wee requests start date, soonest first on 19 May; the BA says only that it will be raised with the team (`clarifications.md`, lines 38–45). These orders are not equivalent, and BA acceptance is not evidenced.
+
+**My decision:** I will default to start date ascending and keep past permits included. I interpret “soonest” as chronological order, with no hidden upcoming-only filter. I will make all eight grid columns sortable ascending or descending by clicking their headers, with one selected sort column at a time. I will use the unique permit number to break ties and sort the full matching set before taking a page. Reset will restore the default; returning from a permit will preserve the selected order.
+
+**My reason:** I chose the officers' requested working order and added selectable sorting. This replaces the earlier proposal to retain creation order. I will use deterministic ties to support stable pagination. The sample rows contain no creation timestamp, so I cannot use their listed order to establish creation order.
+
+### A02 — Permit numbering and matching
+
+**Classification:** Conflicting examples resolved by an interim assumption; matching is a project decision. **Review provenance:** Q02, Q20.
+
+**Conflict:** Story samples use `P-2026-0001` (`stories.md`, lines 103–109). The BA reports Finance letters using `RC/2026/0001` and an unspecified third legacy format, explicitly without a definitive answer (28 May, `clarifications.md`, lines 100–103).
+
+**My decision:** I will use the sample `P-2026-0001` format for now and require permit numbers to remain unique, including if the format changes later. I will use them as the unique reference and sorting tie-breaker. I have not established a numbering allocation or cross-format conversion rule under RC-1.
+
+I will support **partial, case-insensitive** permit-number matching. For example, both `0001` and `p-2026-0001` will find `P-2026-0001`. I will apply the same literal substring and surrounding-whitespace handling as the holder-name filter. I will not infer that a `P-...` reference and an `RC/...` reference identify the same permit. I rejected the earlier exact-only matching proposal in my Q20 answer.
+
+**My reason:** I cannot answer the BA's unresolved question from the supplied material. I chose a usable sample format and flexible matching without claiming to resolve legacy mappings. I have not included generation, migration, or alias support in the agreed scope.
+
+### A03 — Names in result rows and filter options
+
+**Classification:** Explicit clarification plus an accepted UI choice. **Review provenance:** Q03, Q21.
+
+**Evidence:** RC-1 AC4 includes hall and purpose columns (`stories.md`, lines 37–38). Sarah Lim explicitly asks for full names instead of codes after code-related mistakes (22 May, `clarifications.md`, lines 75–79).
+
+**My decision:** I will display full hall and purpose names in grid rows and their filter options, using stable reference identities for matching.
+
+**My reason:** Grid names are Sarah's explicit requirement. Names in filter labels are my UI choice; I do not attribute that extension to Sarah. I made this distinction in my Q03 and Q21 answers.
+
+### A04 — Hall reference data and Westfield
+
+**Classification:** Compatible source extension and accepted scope assumptions. **Review provenance:** Q04.
+
+**Evidence:** The story lists four halls (`stories.md`, lines 18–19). Jonathan says Westfield Hall comes online in Q4 and halls must not be hardcoded (4 June, `clarifications.md`, lines 118–120). Four current halls and later additions are compatible, rather than a contradictory maximum.
+
+**My decision:** I will populate hall options from reference data, initially using the four supplied halls. I will keep historical halls searchable when permits reference them, including closed/inactive halls. I will add Westfield only when a confirmed reference record is supplied. I will not invent its opening date, district, or rate, or add a reference-data administration screen.
+
+**My reason:** I interpret the explicit request as support for changing data. It does not give me Westfield's missing attributes or authorize extra management workflows.
+
+### A05 — Council Use classification and zero fee
+
+**Classification:** Explicit Finance policy with an interim representation assumption. **Review provenance:** Q05, Q11.
+
+**Evidence:** The story's four purposes omit Council Use (`stories.md`, line 21). Finance states Council Use bookings are free and skip payment (12 May, `clarifications.md`, lines 23–24), without identifying whether Council Use is a purpose or a separate classification.
+
+**My decision:** I will treat Council Use as a fifth purpose for this exercise, expose it in the purpose filter and grid, and show zero fee. I still need BA/Finance confirmation of the classification. No-payment is an explicit policy, but I have not chosen the resulting renewal-status transition in this RC-1 review.
+
+**My reason:** I consider purpose a reasonable interim representation alongside the supplied categories. I am assuming the representation; Finance explicitly establishes the free-booking policy.
+
+### A06 — Filter logic and dates
+
+**Classification:** Accepted interpretation of underspecified AC1/AC2. **Review provenance:** Q06–Q08, Q20.
+
+**Evidence:** RC-1 AC1 lists the filters and specifies partial, case-insensitive holder-name matching; AC2 makes every filter optional (`stories.md`, lines 33–35). Neither defines date-range semantics or selection cardinality.
+
+**My decision:**
+
+- I will combine different supplied filters with AND. I will make hall, purpose, and status multi-select, combining selected values within each filter with OR. I will treat no selections as no restriction from that filter.
+- I will use literal, contiguous, case-insensitive substring matching for holder names and permit numbers. I will trim surrounding whitespace and omit empty/whitespace-only input. I will treat wildcard characters as literal input rather than search commands.
+- I will match date-range overlap with the permit's current booking dates, including its current renewed end date. With both search bounds supplied, I will use: `permit.startDate <= search.to` AND `permit.endDate >= search.from`.
+- I will treat a missing from/to bound as unbounded and allow equal bounds. I will show validation feedback for malformed dates or from > to, rather than a no-match result.
+- I will treat booking dates as date-only values without time-of-day conversion in overlap matching.
+
+**My reason:** I chose inclusive overlap to find bookings occupying any part of the searched period. I accepted the proposed date semantics and changed the selection controls to multi-select. I use OR within one category and AND between categories as my working interpretation of that change.
+
+### A07 — Searchable statuses and scheduled expiry
+
+**Classification:** Interim register scope and an expiry job I added. **Review provenance:** Q09, Q22.
+
+**Source tension:** Approved bookings become permits (`stories.md`, lines 9–11). The samples contain ACTIVE, EXPIRED, WITHDRAWN, and AWAITING PAYMENT (lines 103–109). The BA tentatively adds draft for unapproved bookings and asks for a sanity check (28 May, `clarifications.md`, lines 105–107). This is not a confirmed complete status model.
+
+**My decision:** I will include the four demonstrated permit statuses in search and exclude draft bookings from the RC-1 register. I will display and filter on the same stored status, keeping expired and withdrawn records in unfiltered results.
+
+I also decided to add a job every midnight. For this exercise:
+
+- I will schedule and evaluate it using explicitly configured **UTC**.
+- I will change only ACTIVE permits to EXPIRED when `endDate < currentDate` in UTC. I will keep a permit valid throughout its end date.
+- I will preserve WITHDRAWN and AWAITING PAYMENT rather than overwrite them with EXPIRED.
+- I will use a documented fixed clock for the demonstration so the 2026 sample scenarios are reproducible. While writing the technical document, I chose `2026-06-10T12:00:00Z` as the baseline fixture clock. This is an engineering fixture choice, not an inferred council date; I will make it explicit in the eventual seed/configuration and run instructions.
+
+**My reason:** I excluded unapproved drafts to follow the story's distinction between bookings and permits. I added the job myself; I did not find it in the source documents. I chose UTC and the limited transition rule in Q22. I still need confirmation of the actual council time zone and broader lifecycle.
+
+### A08 — Meaning of the register fee
+
+**Classification:** Accepted financial-display assumption. **Review provenance:** Q11.
+
+**Evidence:** AC4 and the samples show one fee without defining its meaning or currency (`stories.md`, lines 37–38, 101–109). RC-3 separately defines renewal fees (lines 71–78). Finance's cap is explicitly for renewals (`clarifications.md`, lines 18–21); Jonathan's actual-invoice requirement is explicitly for the renewal preview (lines 122–124).
+
+**My decision:** I will show the recorded original booking fee in the register, with a label that makes that meaning clear. I will keep renewal charges separate rather than replace the original booking fee with the latest renewal charge, cumulative charges, or outstanding balance. I will show Council Use as zero. I will not calculate the displayed original fee from duration or apply the renewal cap to it. I will omit currency symbols/codes and currency functionality for this slice without inferring a currency.
+
+**My reason:** I accepted the original-fee interpretation and explicitly deferred currency. I cannot establish either the fee-column meaning or a currency from the sources. This is my assumption for the exercise; I have no Finance confirmation that currency is irrelevant in production.
+
+### A09 — Applying search, pagination, initial load, and Reset
+
+**Classification:** Required behavior with accepted interaction details. **Review provenance:** Q10, Q12–Q13.
+
+**Evidence:** RC-1 AC2 returns the whole register without filters, AC3 pages at 10 rows, and AC5 clears every filter (`stories.md`, lines 35–39). These criteria are compatible: the whole matching set is accessible across pages.
+
+**My decision:** I will initially load the unfiltered first page unless restoring a return-from-permit search. I will apply edited filters only on Search or Enter, starting each new search at page 1. I will make the distinction between edited inputs and applied criteria clear. I will use a fixed page size of 10, allowing fewer rows on the final page, without adding a page-size selector. I will retain applied filters and ordering across pages.
+
+I will make Reset clear edited and applied filters, including both date bounds and all multi-selections, restore start-date ascending, and immediately load the unfiltered first page. I will apply no hidden status/date restriction.
+
+**My reason:** I chose these details to avoid ambiguous screen state and invalid later-page results after narrowing a search. I will keep the whole matching register accessible across pages rather than silently truncate it to ten records.
+
+### A10 — Empty results, failure states, and return navigation
+
+**Classification:** Explicit requirements plus accepted recovery details. **Review provenance:** Q14.
+
+**Evidence:** RC-1 AC6 requires an empty state for no matches (`stories.md`, line 40). RC-2 AC3 explicitly preserves filters when returning from a permit (line 55).
+
+**My decision:** I will distinguish loading, validation failures, search-service failures, and successful searches with no matches. I will show failures as errors with a retry action rather than empty results. I will preserve applied filters, sort, and page when opening a permit and returning. I will refresh results on return and select a valid page if the prior page no longer exists.
+
+**My reason:** I must preserve filters under RC-2. I also chose page/sort preservation and refresh to keep the journey usable without hiding permit changes or system failures.
+
+### A11 — Long-term search persistence
+
+**Classification:** Explicit project deferral. **Review provenance:** Q15.
+
+**Evidence:** Sarah requests remembering the last search but suspects it is a nice-to-have (22 May, `clarifications.md`, line 81).
+
+**My decision:** I will preserve state for the required view-and-return journey. I have deferred persistence across reloads, logins, or devices.
+
+**My reason:** I prioritized required journey state over longer-term persistence. I have kept the request recorded rather than silently omitted it.
+
+### A12 — Excel export and printing
+
+**Classification:** Explicit project deferrals; stakeholder formats unresolved. **Review provenance:** Q16, Q19, Q23–Q24.
+
+**Evidence:** Jonathan requests Excel export; the BA says probably not this release (19 May, `clarifications.md`, lines 47–52). Sarah reports incorrect permit-print layouts and tentatively suggests separate scope (22 May, lines 72–73).
+
+**My decision:** I have deferred Excel export and excluded printing from the RC-1 slice. I will not add export/print controls or assume workbook columns, export scope, or print layouts. I interpret the printing complaint as concerning individual permits; it does not request search-result printing.
+
+**My reason:** I chose deferral in Q23/Q24 while formats and content remain unconfirmed. This is my scope decision; I do not treat the tentative source replies as formal stakeholder exclusions.
+
+### A13 — Handover and audit visibility
+
+**Classification:** RC-1 scope exclusion with an unresolved wider concern. **Review provenance:** Q17.
+
+**Evidence:** Sarah says the register does not show who touched what, causing weekend-handover problems; she anticipates audit work being separate (22 May, `clarifications.md`, lines 64–67).
+
+**My decision:** I will add no actor/time columns or new audit view to RC-1. I still need to review and meet the permit-history requirements in the other stories. I will not claim that unspecified history entries solve the handover problem.
+
+**My reason:** I placed this outside RC-1. I have kept Sarah's priority complaint visible for a wider scope decision rather than treating the limited grid as a resolution.
+
+### A14 — Search performance
+
+**Classification:** Accepted implementation objective without a numerical acceptance target. **Review provenance:** Q18.
+
+**Evidence:** Sarah reports slow old-system search but provides no measurements, volumes, or concurrency expectations (22 May, `clarifications.md`, lines 69–70).
+
+**My decision:** I will design efficient queries and appropriate data/index structures for the chosen database. I do not claim a specific response-time target or improvement over the old system. Once I have an implementation, I will report observed search performance with dataset size and load context.
+
+**My reason:** I chose practical efficiency without inventing a target. I do not treat normalization as proof of query speed. I will base index choices on the actual search paths and database rather than promise benefits without evidence.
+
+## How I will make these decisions visible
+
+I have carried my decisions into the four Part 1 RC-1 artifacts using the checklist below. The functional document includes the complete source/AC-to-artifact matrix, and the technical document lists verification scenarios V01–V16. **Implementation and runtime checks remain pending.** I use the permanent A-identifiers in the artifacts so deleting the worksheet does not remove traceability. The final column describes evidence I still need from the future implementation.
+
+| Decisions | Part 1 artifacts | Required implementation / demonstration evidence |
+|---|---|---|
+| A01–A02 | Functional document: sorting and matching examples. Technical document/flowchart: permitted sorts, unique references, matching and ordering before pagination. | Header sorting, partial/case-insensitive number searches, uniqueness, stable equal-value ordering across pages. |
+| A03–A05 | Functional document: visible names, Council Use, changing hall data. Technical document: reference identities/data source and zero-fee representation. | Full names in rows/options, reference-driven halls, Council Use result/filter with zero fee. |
+| A06 | Business flowchart: enter filters, validate, search. Functional document: overlap examples and multi-select behavior. Technical document/flowchart: exact matching predicates and validation. | OR within selections, AND between categories, literal text matching, open bounds, equal dates, overlap boundaries, invalid ranges. |
+| A07 | Functional document: included statuses and expiry behavior. Technical document/flowchart: ACTIVE-to-EXPIRED rule, UTC schedule, stored-status search, fixed demo clock/configuration. | Explicit time-zone and clock configuration; expiry boundary and preservation of withdrawn/awaiting-payment records demonstrated. |
+| A08 | Functional document: clear original-booking-fee label and omitted currency. Technical document: distinct original/renewal amounts. | Display agrees with recorded original fee, including zero; no silent substitution of renewal charges. |
+| A09–A10 | Both flowcharts: search/reset/outcomes and return journey at the appropriate level of detail. Functional/technical documents: pagination, applied state, refresh, errors. | Initial load, Search/Enter, page changes, Reset, no matches, validation/service errors, and return-state behavior. |
+| A11–A13 | Functional document: explicit exclusions and unresolved requests. Other journey documents must retain their own history requirements. | Required return state exists; deferred persistence/export/printing/audit UI is not presented as delivered. |
+| A14 | Functional document: qualitative objective and absent numerical target. Technical document: query/index decisions and measurement conditions. | Report actual observations with volume/load; no unsupported speed or production-capacity claim. |
+
+I wrote the business flowchart using officer-facing screens, actions, decisions, and outcomes. I put endpoints, field names, tables, and scheduling implementation details in the technical artifacts, following Part 1 of the brief.
+
+## Engineering choices I made while writing Part 1
+
+I needed concrete contracts so an engineer could build RC-1 without inventing transport, storage, or screen-state behavior. These choices implement the recorded business decisions; I do not present their names or formats as client-supplied requirements. They are fully specified in the technical document.
+
+| Choice | My decision and reason |
+|---|---|
+| Slice architecture | I chose React, Spring Boot, and an H2 in-memory database for the local exercise. The brief requires the first two and permits in-memory storage. I defined RC-1 projections for halls/purposes/permits; I did not invent missing districts, daily rates, or renewal/history tables. |
+| Read contracts | I defined `GET /api/permit-search-options` and `GET /api/permits`, repeated query keys for multi-select values, one-based pages, fixed page size 10, and explicit success/validation/failure responses. I added no action endpoints for other journeys. |
+| Deterministic identity and sorting | I chose a lowercase unique permit-number key while preserving its display value, ascending permit-number ties, ascending on a newly selected column, and sorting before paging. This makes the agreed unique reference and case-insensitive search consistent in the slice without claiming to resolve legacy mappings. |
+| Page refresh and in-session state | I chose the last valid page when a positive page request exceeds current results, and an empty first page for zero matches. I retain applied query state in memory across the detail boundary and ignore superseded responses; I added no cross-session storage. |
+| Money and dates | I chose decimal storage, fixed two-decimal strings in responses, ISO date transport, and unambiguous day/month-name/year display. The fee remains the original recorded amount; these conventions do not establish a currency or pricing formula. |
+| Query execution | I chose parameterized predicates, whitelisted sorts, a single serializable read transaction for count/page consistency, and a small initial index plan. I still need implementation measurements and query-plan checks; the design alone does not prove performance. |
+| Demonstration | I chose the fixed clock above, kept the seven original sample records, and specified five clearly marked synthetic records to cover a second page, equal-start-date ties, Council Use, and all included statuses. Fixture amounts are not a new fee policy. |
+
+I have not implemented or tested these contracts. If implementation reveals a gap, I will first update the technical document and record the gap in the eventual `DECISIONS.md`, as the brief requires.
+
+## What I would ask, and who I would ask
+
+I would seek the following external confirmations. I have already made working choices for RC-1, so I can proceed with the exercise while keeping these stakeholder questions open.
+
+| Ask | Owner | Working position / consequence |
+|---|---|---|
+| Is start-date default sorting formally accepted, and is sorting every grid column desired? | BA + Jonathan Wee | A01 applies for this exercise; signed-off AC3 still differs. |
+| What is the canonical permit-number format, the third legacy format, and the confirmed mapping/uniqueness rule across formats? | BA + Finance + legacy-system team | A02 uses sample references; no inferred aliases or migration. The definitive format is genuinely unavailable in the supplied material. |
+| Is Council Use a purpose or an independent classification? | BA + Priya Raghavan | Fifth purpose for now; the zero-fee/no-payment policy is already explicit. |
+| What is the complete status model, do drafts belong in this register, and should awaiting-payment permits ever expire? | BA + Ops; Finance for payment implications | A07 limits register scope and expires only ACTIVE. Wider lifecycle remains unconfirmed. |
+| What is the real council time zone and approved expiry schedule? | BA + Ops | Explicit UTC assumption for now, not inferred local jurisdiction. |
+| Does the grid fee mean original booking fee, and what currency/display conventions apply for real use? | Finance + BA | A08 uses original fee and no currency feature for the exercise. |
+| What workbook format/columns and record scope should a future export use? | Jonathan + Finance + BA | Deferred; no export format invented. |
+| What approved permit print layout/output is needed, and in which release? | Sarah + BA | Excluded from RC-1. No register-printing requirement inferred. |
+| What actor/history visibility would resolve handovers, and where should it appear? | Sarah + Ops + BA | No new RC-1 columns/view; wider concern remains open. |
+| What record volume, concurrency, and response time are acceptable? | Ops + BA, with engineering input | No invented target; measure implementation with stated conditions. |
+
+## Suspected issues that remain unconfirmed
+
+- **Sample status versus time:** I noticed that the June 2026 examples include ACTIVE permits. They would eventually expire under a real clock, so I cannot treat an unchanged sample snapshot as evidence that stored statuses are wrong. I will use A07's fixed demo clock to make the intended scenarios explicit; I do not know the source snapshot timing.
+- **Awaiting payment past its end date:** I may leave a date-lapsed permit in AWAITING PAYMENT under A07. Overwriting it could also lose payment-relevant meaning. Neither source defines precedence, so I will preserve it pending lifecycle confirmation.
+- **Changing permit numbers:** If numbers are later mutable or historical references collide, I will need a confirmed migration and reference strategy before using them as unique references/tie-breakers across those changes. I require uniqueness, but I cannot prove it across systems from the supplied sources.
+- **Sample fee inconsistency:** I noticed an apparent daily rate of 80 in the seven-day Northbrook November example and a fee of 1,120 for its 10–24 June example (`stories.md`, lines 105–106). An inclusive 15-day June duration at that rate would be 1,200. I cannot confirm an error because rates and original-fee rules are not supplied; different rates or counting rules could explain it. I will preserve recorded amounts under A08 and ask Finance before recalculating or correcting sample fees.
+- **Financial meaning:** I would change the agreed meaning if I treated the register fee as an outstanding balance or silently recomputed it after renewal. I still need Finance's actual definition.
+- **Performance:** I cannot use a fast demonstration on a small seed set to establish acceptable real-world performance or improvement over the legacy system.
+
+## Related renewal conflicts awaiting their own review
+
+I found these conflicts in the referenced sources but **have not resolved them in my RC-1 answers**. I will retain them for the RC-3 review rather than invent fee or lifecycle decisions here.
+
+| Source conflict | Current boundary |
+|---|---|
+| RC-3 AC4 charges for all added days (`stories.md`, lines 71–72); Finance caps renewal fees at 30 daily rates (`clarifications.md`, lines 18–21). | Needs an explicit RC-3 pricing decision. A08 does not apply the cap to original booking fees. |
+| RC-3 AC3 permits only ACTIVE renewals (`stories.md`, line 70); Finance permits expired renewals within 90 days (`clarifications.md`, lines 26–29). | Needs an explicit eligibility decision. A07 does not hide expired records or decide whether they can renew. |
+| RC-3 AC6 moves a confirmed renewal to awaiting payment (`stories.md`, lines 74–78); Finance says Council Use is free and has no payment step (`clarifications.md`, lines 23–24). | Needs a Council Use renewal-status decision. A05 establishes classification/zero fee only. |
+
+Payment processing itself is explicitly outside the release (`clarifications.md`, lines 109–110). I will not treat a fee or status column as authorization to add a payment screen.
+
+## Temporary worksheet retirement
+
+I have resolved every RC-1 question with a working answer, assumption, or explicit deferral and completed the four RC-1 Part 1 artifacts with those decisions carried through. After checking those documents, I retired the temporary worksheet under the agreed cleanup rule. I retain this permanent record, the source requirements, and the four artifacts; none depends on the worksheet remaining available. I have not claimed that the RC-2/RC-3 reviews or application implementation are complete.
