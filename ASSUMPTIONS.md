@@ -2,11 +2,11 @@
 
 ## Coverage and status
 
-I use this document as my permanent Part 3 decision record. The original RC-1 decisions A01–A14 below cover search, its return-from-permit boundary, and the accepted expiry job. The clearly scoped **RC-2 — View a permit** section at the end records RC-2 decisions with their own IDs. I retain question IDs for provenance and include the decisions themselves so neither section depends on a temporary worksheet.
+I use this document as my permanent Part 3 decision record. Original decisions A01–A14 cover RC-1; separately scoped RC-2 and RC-3 sections preserve each journey's authority and decisions. I retain question IDs for provenance and include the decisions themselves so the record does not depend on temporary worksheets.
 
 I have resolved every RC-1 review question with a working decision, assumption, or explicit deferral. I list the external confirmations I still need below. These are my decisions for this exercise; I do not claim BA, council, Ops, or Finance sign-off.
 
-I have reviewed and recorded working decisions for RC-1 and RC-2 and completed their four Part 1 artifacts with document-level checks. I have **not yet completed the RC-3 review** or resolved the related renewal conflicts below. I have not analyzed RC-4 here. My RC-2 decisions do not expand RC-1's scope or authorize another journey's business rules. Application implementation and runtime verification remain pending.
+I have completed and checked the four Part 1 artifacts for each of RC-1, RC-2 and RC-3. I preserved all ten RC-3 answers as scoped permanent decisions and retired its temporary worksheet after document review. The earlier renewal-conflict inventory below records what RC-1/RC-2 left open; the scoped RC-3 section supplies the current renewal decisions without rewriting the earlier journeys. I have not analyzed RC-4. Application implementation and runtime verification remain pending; Mermaid rendering was not tested because no renderer was available.
 
 I have now written the four Part 1 RC-1 artifacts: the [business flowchart](docs/rc-1/BUSINESS_FLOWCHART.md), [technical flowchart](docs/rc-1/TECHNICAL_FLOWCHART.md), [functional document](docs/rc-1/FUNCTIONAL_DOCUMENT.md), and [technical document](docs/rc-1/TECHNICAL_DOCUMENT.md). I have carried the decisions below into them and checked their source/decision coverage. Application implementation and runtime verification remain pending; document checks are not a claim that the slice already works.
 
@@ -386,3 +386,128 @@ I carried RC-2-A01–A09 and RC-2-E01–E06 into the applicable sections/steps o
 I also checked links, embedded JSON, renewal/timeline parity, fixture ordering, money/date examples, diagram node references, and separation of business and technical audiences. Hash comparisons confirmed that source/workflow files, all four RC-1 artifacts, and the original RC-1 decision body were preserved. These are document checks and an agent review procedure, not a running application or an independently enforced requirement checker. I could not test Mermaid rendering because no renderer was available.
 
 I retired the temporary RC-2 worksheet after every question had a working answer or deferral and all four artifacts passed these document checks. This permanent section retains the decisions, reasons, authority, superseding Q08 deferral and outstanding confirmations without depending on that worksheet. Implementation and runtime testing remain outside this authorized work.
+
+## RC-3 — Renew a permit
+
+### RC-3 scope, authority, and status
+
+I reviewed all six acceptance criteria, all four effects inside AC6, every clarification message, and the existing journeys' integration contracts. I resolved ten worksheet questions and received explicit authorization to record these decisions and create/check RC-3's four Part 1 artifacts. I am documenting the journey, not implementing login, renewal, Redis or infrastructure. External council/BA/Finance sign-off is not implied.
+
+**Delivery status:** I completed and checked the [business flowchart](docs/rc-3/BUSINESS_FLOWCHART.md), [technical flowchart](docs/rc-3/TECHNICAL_FLOWCHART.md), [functional document](docs/rc-3/FUNCTIONAL_DOCUMENT.md), and [technical document](docs/rc-3/TECHNICAL_DOCUMENT.md). I retired the temporary worksheet after preserving its decisions and passing document checks. RC-1/RC-2 artifacts remain unchanged. Implementation and runtime verification remain pending; Mermaid rendering remains untested.
+
+Sources are `requirement/stories.md`, RC-3 at lines 59–78, and `requirement/clarifications.md`, with dated evidence below. RC-3-AC1–AC6, AC6a–AC6d and C01–C10 remain stable in the functional document. Q01–Q10 below are provenance labels; I have preserved their substance without requiring the worksheet to remain available.
+
+### RC-3-A01 — I adopt Finance's per-renewal fee cap
+
+**Conflict:** AC4 charges every added day (`stories.md`, lines 71–72). Finance explicitly caps renewal fees at 30 daily rates and says this has been council policy since 2024 (Priya Raghavan, 12 May, `clarifications.md`, lines 18–21).
+
+**My decision:** For each non-exempt renewal I use `addedDays = newEndDate - previousEndDate` as calendar days, `billableDays = min(addedDays, 30)`, and `fee = currentDailyRate × billableDays`. Council Use is zero. I do not cap the extension's length, add a lifetime allowance, reprice history or change the original booking fee.
+
+**Reason and authority:** In Q01 I chose Finance's stated policy over the uncapped story. This is a specific documented override, not a blanket rule that every later message wins. Real hall-rate values remain unconfirmed.
+
+### RC-3-A02 — I retain stored ACTIVE-only eligibility
+
+**Conflict:** AC3 allows ACTIVE only (`stories.md`, line 70). Finance affirmatively permits EXPIRED renewals within 90 days and forbids older ones (`clarifications.md`, lines 26–29). These are not equivalent permissions.
+
+**My decision:** Only a permit whose authoritative stored status is ACTIVE can renew. EXPIRED, WITHDRAWN, AWAITING_PAYMENT and drafts are ineligible, including EXPIRED permits within 90 days. I do not implement a 90-day grace path. I revalidate stored status at confirmation.
+
+**Reason and authority:** In Q02 I explicitly chose the stricter signed-off rule; Q04 refers back to it. I retain that choice without claiming Finance approved it or that both source rules are fully satisfied. BA/Finance confirmation of this deviation remains external.
+
+### RC-3-A03 — I rely on the existing expiry cron
+
+**Gap:** ACTIVE-only does not prove a date-lapsed row has already been marked EXPIRED. AC2 only requires a new end date after the current one (`stories.md`, lines 68–69); a delayed job can leave an ACTIVE label behind the dates.
+
+**My decision:** In Q09 I chose the existing midnight UTC expiry job instead of the proposed extra renewal-time date guard. I preserve `newEndDate > currentEndDate` with no added `currentEndDate >= today` or `newEndDate >= today` condition. The job separately expires only overdue ACTIVE rows, as A07 already specifies. Reads/previews do not update status; no new job schedule is inferred.
+
+**Reason and limit:** This follows Q04/Q09 rather than silently reintroducing a rejected proposal. If the cron is delayed/failed, a stored-ACTIVE overdue permit can still qualify and its new end date can remain past. I must document this residual risk and cannot claim complete compliance with Finance's age-based policy. The fixed demo clock is still explicit; elapsed security/lock time must not use that frozen business clock.
+
+### RC-3-A04 — I confirm free renewals and skip payment for Council Use
+
+**Conflict:** AC6 moves every permit to awaiting payment (`stories.md`, line 77). Finance says Council Use has no fee and no payment step (`clarifications.md`, lines 23–24).
+
+**My decision:** Council Use still has a zero-fee preview and explicit confirmation, keeps a renewal/history record, and becomes/remains ACTIVE. Non-Council renewals become AWAITING_PAYMENT, including a known zero-rate case. The exemption does not bypass ACTIVE-only or the strict new-date rule. I add no payment collection or payment-completion transition.
+
+**Reason and authority:** Q03 accepts this outcome. The existing fifth-purpose representation remains the exercise's shared assumption; its final BA/Finance classification is not newly confirmed.
+
+### RC-3-A05 — I price new renewals from current hall reference data
+
+**Evidence and gap:** AC4 uses the hall's daily rate but gives no effective-date rule or actual values. RC-2-A07 stores a nullable current rate per hall, maintained manually outside officer controls.
+
+**My decision:** Q05 chooses that current stored rate for non-exempt renewal pricing. Missing/invalid pricing data or an unrepresentable amount blocks the operation with a clear message; I do not infer rates from old fees or substitute zero. Council Use can quote zero without a supplied rate. I retain decimal/two-place/no-currency conventions, no officer rate editing, and separate original/renewal fees. Explicitly synthetic isolated rates may demonstrate pricing; they are not real council data.
+
+**Reason:** This gives a reproducible charge basis without inventing historical rates, taxes, balances, flags or an administration feature.
+
+### RC-3-A06 — I require confirmation of the actual stored amount
+
+**Evidence:** AC5 requires fee confirmation before saving (`stories.md`, line 73). Jonathan says the preview must be the actual invoice amount because officers quote it to the holder (4 June, `clarifications.md`, lines 122–124).
+
+**My decision:** Q06 accepts binding a preview to the permit, old/new dates and material charge inputs. At confirmation I revalidate eligibility and inputs; a changed preview saves nothing and requires a fresh review/confirmation. I do not silently reprice, trust a submitted client fee, invent a quote lifetime, or guarantee an old rate. Editing/canceling an unconfirmed preview changes no permit, renewal or domain history.
+
+**Reason:** The saved charge must equal what was explicitly confirmed. Retry/replay mechanics must not turn a lost response or double-click into a second charge.
+
+### RC-3-A07 — I capture successful renewals atomically
+
+**Evidence:** AC6 requires the kept record, end-date/status change and history (`stories.md`, lines 74–78). Sarah asks who touched what (22 May, `clarifications.md`, lines 64–67); RC-2 deferred the producer for this review.
+
+**My decision:** Q07 accepts one canonical successful-renewal event, including previous/new end date, recorded fee, previous/resulting status, acting staff identity/name and UTC action time. It feeds both existing history displays. All required confirmation writes commit together or roll back, including zero-fee Council Use. I capture no domain events for mere views, previews, failures, rejected/canceled attempts, manual rate changes or automatic expiry. Diagnostic logs are separate. I preserve old events and their honest missing metadata.
+
+**Reason:** A successful state change without its required history would fail AC6 and the handover purpose. This resolves the scoped RC-3 producer; it does not retroactively change RC-2's read-only scope or create a general audit platform.
+
+### RC-3-A08 — I use simple demo staff login for attribution
+
+**Gap and changed proposal:** The sources supply no staff identity contract. In Q08 I rejected using a fixed configured acting officer and requested staff-ID/password login with preset demo credentials. Staff data is ID, name, password hash and position.
+
+**My decision:** New attribution comes from authenticated staff ID/name, not an editable actor field or the holder. I keep a small identity boundary returning those two values so future authentication integration can replace their source. I use clearly fictional demo accounts and hashed passwords; no real staff accounts or credentials are inferred. Position remains metadata, with no extra role matrix or staff-management feature invented.
+
+**My subsequent authentication revision:** I requested JWT instead of the earlier cookie-session/CSRF design. I retain staff-ID/password login and authenticate subsequent protected reads/writes with a bearer JWT supplied in the Authorization header. I keep the access JWT separate from the signed renewal quote: renewing login access does not change its bound staff ID, confirmed fee or operation identity. This explicit change request supersedes the earlier authentication mechanism; it does not change renewal policy or authorize application code.
+
+**Reason and limit:** This gives the demonstration distinguishable acting officers. It is a local exercise identity choice, not production authentication approval or a guarantee that an arbitrary future system will integrate without mapping.
+
+### RC-3-A09 — I add Redis-backed locking at confirmation
+
+**Owner addition:** Q06 requested a distributed lock. Q10 chose something like Redis/Redlock, simply at the renewal API, rather than requesting a larger multi-instance demonstration.
+
+**My decision:** I use shared external Redis coordination keyed by the permit during the confirmation request, releasing after commit/rollback. I do not hold a lease while a person reads a preview or substitute an in-process mutex. The small local profile remains one API process and its H2 database. I do not claim Redis coordinates independent copies of permit data; future replicas also need a shared authoritative database/namespace.
+
+**Engineering interpretation:** For the local profile I choose one Redis coordinator lease, not a multi-master quorum Redlock deployment. Database row locks, guarded updates and a unique operation identity remain correctness controls, including if a lease expires. Redis outage fails a new confirmation closed. A release failure after a successful database commit does not undo the committed renewal. Exact bounds/protocol are documented in the technical contract, not implied guarantees of the word Redlock.
+
+**Reason and authority:** This implements Q10's requested mechanism at the mutation boundary while keeping its demonstration scope modest. Actual infrastructure and failure behavior are not claimed tested.
+
+### RC-3-A10 — I preserve the other journeys and release boundaries
+
+I enter through the approved separate-step handoff, use the selected unique reference/full hall and purpose names, and return to refreshed details/history with the applied search context retained. Renewal changes only the current end date/status and adds its record; original fee, start date, holder, hall and purpose remain intact. No new number/alias, rate-edit UI, payment screen, print/receipt/export, balance, historical fee repair, general audit platform or RC-4 flow is authorized. A01–A14 and RC-2-A01–A09 retain their scoped meanings.
+
+### RC-3 justified engineering choices
+
+These are my designs to make the accepted decisions buildable, not source-specified names or already implemented features.
+
+| ID | My choice and basis |
+|---|---|
+| RC-3-E01 | I use login/current-identity endpoints and separate renewal preview/confirmation contracts. A08's later JWT request replaces session bootstrap/login/logout with token issuance, a bearer-authenticated identity read and browser-local sign-out. The split prevents unconfirmed business writes under AC5. Common authentication supplies the staff boundary earlier journeys assumed without changing their business response payloads. |
+| RC-3-E02 | I extend the existing history row with nullable legacy-compatible actor-ID, status/price snapshots and a unique operation ID/digest. New successful events require complete metadata; legacy rows are not fabricated. A permit revision supports stale-preview detection. |
+| RC-3-E03 | I use a server-signed stateless preview token bound to authenticated staff ID and material permit/pricing inputs. It creates no persistent quote/business row. A unique ID retained on the committed event supports exact replay rather than a second renewal. No business quote expiry is invented. |
+| RC-3-E04 | I use a short Redis ownership lease plus a serializable database transaction with row locks on the permit and relevant price/reference data. A revision/old-state guard and unique operation constraint protect the write even if external lease timing becomes uncertain. |
+| RC-3-E05 | I use framework password encoding and JWT verification. For the single-process demo I choose HS256 with a dedicated random startup key, validated issuer/audience/staff subject/timestamps, a 30-minute absolute lifetime and browser-memory storage. I require the bearer header and no cookie/session authentication; disabling CSRF is conditional on that transport, not a claim that JWT itself prevents CSRF. I add no refresh token or revocation store: sign-out clears the local token, while a copied token can remain valid until expiry or key recreation. JWT time uses real UTC and lock deadlines use elapsed time; the fixed business clock remains for domain examples only. These bounds and mechanisms are my engineering choices, not additional council policy or stakeholder approvals. |
+| RC-3-E06 | I use isolated fictional staff/rate/permit fixtures to show fee boundaries, Council Use, missing rates, cron lag, stale previews, duplicates and two-officer contention without changing RC-1's 12-row baseline or RC-2's isolated histories. |
+
+### RC-3 external confirmations and suspected issues
+
+| What I would ask | Who I would ask | Working position / concern |
+|---|---|---|
+| Will Finance/BA accept excluding EXPIRED permits within 90 days, and reliance on the cron instead of a date guard? | Finance + BA/Ops | A02/A03 retain the stricter stored-status rule. Delayed cron can still admit overdue ACTIVE records; I do not claim the policies are equivalent. |
+| What current hall rates, final Council Use classification and financial/currency conventions are authoritative? | Finance + BA/reference-data owner | A01/A04/A05 apply; unavailable rates block non-exempt charges, and fixtures remain synthetic. |
+| What actual staff authentication, permission model and lifecycle should replace the demo? | Staff-identity owner + BA/Ops | A08 provides demo login and stable audit identity; no production sign-off or role matrix assumed. |
+| What shared deployment/availability guarantees will be required beyond the local Redis/H2 exercise? | Engineering/Ops | A09 uses the chosen local coordination profile; no quorum, failover or multi-instance validation is claimed. |
+| What definitive permit format/mappings, time zone and later payment transitions apply? | BA + legacy team/Finance/Ops | Existing representations, UTC and no-payment-processing boundary remain; no new alias or callback is invented. |
+
+I suspect cron lag can undermine Finance's intended age restriction, zero-rate non-Council permits may not need a payment step in real policy, and missing/changed manual rates can make quotes unavailable or stale. I retain those facts/concerns without inventing a rule to conceal them. Redis coordination alone is not a proof of atomic financial behavior; database checks and failure tests remain required. A local database reset also loses its demonstration receipts; no production durability claim is made.
+
+### RC-3 propagation and retirement status
+
+I carried RC-3-A01–A10 and RC-3-E01–E06 into the four artifacts. I reread the original stories and every clarification independently of the drafts, checked substantive source coverage in applicable sections/diagram steps, and reviewed introduced behavior, endpoints, tables and fields against requirements, accepted decisions or explicit engineering rationale. The functional document contains the source/decision matrix; the technical document contains reverse provenance and planned checks V01–V20.
+
+I checked negative rules, boundaries and failure/recovery paths, including missing/zero rates, stale previews, duplicate/uncertain confirmations, lease loss, atomic history capture and post-save refresh failure. Local links, fenced blocks, embedded JSON, diagram node references, audience separation, fee/day examples and preview/receipt consistency passed structural checks. Hash comparisons confirmed preservation of the raw sources/workflow files, all eight RC-1/RC-2 artifacts and the earlier permanent decision body.
+
+I retired the temporary RC-3 worksheet only after every question had a working answer and all four artifacts passed these document checks. This section preserves the decisions, reasons, authority, external confirmations and suspected issues without depending on that worksheet. These are agent review/document checks, not an independently enforced requirements checker, external sign-off or implemented behavior. No Mermaid renderer was available, so rendering is untested. Application, authentication, Redis and database concurrency tests remain pending; I stopped at document completion.
+
+I subsequently updated all four RC-3 artifacts for my explicit JWT request, retaining A08/E01/E05 as the permanent decision/design references. I checked endpoint and token contracts, errors, diagrams, staff attribution and same-quote recovery for consistency, and preserved the earlier journeys and domain rules. The new auth checks remain planned runtime verification; this revision does not claim a running JWT implementation or immediate server-side sign-out revocation.
