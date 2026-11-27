@@ -2,11 +2,11 @@
 
 ## Coverage and status
 
-I use this document as my permanent Part 3 decision record. Original decisions A01–A14 cover RC-1; separately scoped RC-2 and RC-3 sections preserve each journey's authority and decisions. I retain question IDs for provenance and include the decisions themselves so the record does not depend on temporary worksheets.
+I use this document as my permanent Part 3 decision record. Original decisions A01–A14 cover RC-1; separately scoped RC-2, RC-3 and RC-4 sections preserve each journey's authority and decisions. I retain question IDs for provenance and include the decisions themselves so the record does not depend on temporary worksheets.
 
 I have resolved every RC-1 review question with a working decision, assumption, or explicit deferral. I list the external confirmations I still need below. These are my decisions for this exercise; I do not claim BA, council, Ops, or Finance sign-off.
 
-I have completed and checked the four Part 1 artifacts for each of RC-1, RC-2 and RC-3. I preserved all ten RC-3 answers as scoped permanent decisions and retired its temporary worksheet after document review. The earlier renewal-conflict inventory below records what RC-1/RC-2 left open; the scoped RC-3 section supplies the current renewal decisions without rewriting the earlier journeys. I have not analyzed RC-4. Application implementation and runtime verification remain pending; Mermaid rendering was not tested because no renderer was available.
+I have completed and checked the four Part 1 artifacts for each of RC-1, RC-2 and RC-3, plus the four RC-4 artifacts through the existing workflow. I preserved the reviewed answers as scoped permanent decisions and retired each temporary worksheet after document review. I chose documents only and skipped code implementation because of the test's time limit; this deliberately departs from BRIEF.md's reserved RC-4 generator/checker demonstration. Earlier sections retain their historical scope/status; the scoped RC-3/RC-4 sections supply subsequent decisions. I claim no application delivery, runtime verification, external sign-off or successful Part 4 proof. Mermaid rendering remains untested because no renderer was available.
 
 I have now written the four Part 1 RC-1 artifacts: the [business flowchart](docs/rc-1/BUSINESS_FLOWCHART.md), [technical flowchart](docs/rc-1/TECHNICAL_FLOWCHART.md), [functional document](docs/rc-1/FUNCTIONAL_DOCUMENT.md), and [technical document](docs/rc-1/TECHNICAL_DOCUMENT.md). I have carried the decisions below into them and checked their source/decision coverage. Application implementation and runtime verification remain pending; document checks are not a claim that the slice already works.
 
@@ -511,3 +511,103 @@ I checked negative rules, boundaries and failure/recovery paths, including missi
 I retired the temporary RC-3 worksheet only after every question had a working answer and all four artifacts passed these document checks. This section preserves the decisions, reasons, authority, external confirmations and suspected issues without depending on that worksheet. These are agent review/document checks, not an independently enforced requirements checker, external sign-off or implemented behavior. No Mermaid renderer was available, so rendering is untested. Application, authentication, Redis and database concurrency tests remain pending; I stopped at document completion.
 
 I subsequently updated all four RC-3 artifacts for my explicit JWT request, retaining A08/E01/E05 as the permanent decision/design references. I checked endpoint and token contracts, errors, diagrams, staff attribution and same-quote recovery for consistency, and preserved the earlier journeys and domain rules. The new auth checks remain planned runtime verification; this revision does not claim a running JWT implementation or immediate server-side sign-out revocation.
+
+## RC-4 — Withdraw a permit
+
+### RC-4 scope, authority and status
+
+I reviewed the four signed-off acceptance criteria (`requirement/stories.md`, 82–93), every message in `requirement/clarifications.md`, the brief and the previous journeys' integration contracts. I resolved eight questions and received explicit authorization to record these decisions and create/check four RC-4 artifacts. Q01–Q08 below retain answer provenance without requiring a temporary worksheet to remain. I use RC-4-AC1–AC4 and RC-4-C01–C09 for source traceability.
+
+**Delivery status:** I completed and checked the [business flowchart](docs/rc-4/BUSINESS_FLOWCHART.md), [technical flowchart](docs/rc-4/TECHNICAL_FLOWCHART.md), [functional document](docs/rc-4/FUNCTIONAL_DOCUMENT.md), and [technical document](docs/rc-4/TECHNICAL_DOCUMENT.md). I retired the temporary worksheet after preserving its decisions and passing document checks. I deliberately skipped code implementation; runtime tests, rendering and external sign-off are not implied by this record.
+
+### RC-4-A01 — I use the document workflow and disclose the departure from the brief
+
+**Conflict and authority:** BRIEF.md 50–53 excludes RC-4 from Part 1; 124–146 reserves it for the runnable Part 4 generator/checker and generated code. In Q01 I instead chose the existing document workflow because the time limit is insufficient for code implementation. My later “Yes” authorizes permanent assumptions, four documents, checks and conditional worksheet retirement.
+
+**My decision and reason:** I focus on reviewed documents for this test and skip code implementation. I do not represent these RC-4 artifacts as an unseen generator exercise, a running checker or completed Part 4 proof. This is my explicit scope change, not the brief's original deliverable or council approval. I preserve the earlier journeys' records rather than rewrite their original delivery intent.
+
+### RC-4-A02 — I adopt the pre-start restriction with a date-only boundary
+
+**Evidence and gap:** AC1 supplies the withdrawal entry point without a start restriction (`stories.md` 90). The BA's 28 May message restricts it to bookings that have not started and excludes started-event cancellation (`clarifications.md` 95–98). Neither supplies a start time or council time zone.
+
+**My decision:** In Q02 I accepted the clarification and the proposed exercise boundary: only `startDate > todayUTC` passes the date test. Start today or earlier is ineligible. I evaluate a fresh domain-clock reading inside the save transaction, independently of the expiry cron, and add no start-time field or cancellation path. I retain the explicit fixed demo domain clock `2026-06-10T12:00:00Z`; the real council time zone remains unconfirmed.
+
+**My reason and limit:** I accepted the BA's eligibility clarification rather than treat AC1 as unconditional permission. The start-day cutoff/UTC interpretation is my working assumption, not a supplied event time or stakeholder sign-off. RC-3's cron-only renewal choice does not authorize skipping withdrawal's independent start-date check.
+
+### RC-4-A03 — I allow ACTIVE and AWAITING_PAYMENT before start
+
+**Gap:** AC1/AC3 defines the action and WITHDRAWN result but no input-status matrix. The BA's list is tentative (`clarifications.md` 105–107); the source samples show four statuses. RC-3's ACTIVE-only rule is renewal-specific.
+
+**My decision and authority:** In Q03 I accepted ACTIVE and AWAITING_PAYMENT for a new withdrawal, always subject to A02. I reject EXPIRED, already WITHDRAWN and drafts. I do not repair a suspicious future-dated EXPIRED record, reactivate it or infer payment eligibility from a view. An exact committed retry can return its saved result without another event, even after the start boundary; it is not a new withdrawal.
+
+**My reason and limit:** This makes the exercise's lifecycle explicit without claiming the sources supplied this matrix. Awaiting-payment eligibility adds no invoice cancellation, credit, refund or payment processing.
+
+### RC-4-A04 — I keep a complete, consistently validated reason
+
+**Evidence:** AC2 requires mandatory free text up to 500 characters and AC3 requires that reason in history (`stories.md` 91–92).
+
+**My decision and authority:** Q04 accepts trimming surrounding whitespace and then requiring 1–500 Unicode code points consistently in the browser/API. I preserve internal text/line breaks and the entire normalized reason in the successful event, render it as text, reject longer input without truncation and never overwrite it on replay. I add no reason taxonomy, attachment, holder-contact or request-evidence field.
+
+**My reason:** I chose consistency where whitespace/counting conventions were absent. The technical contract defines a shared trimming set and storage capacity as engineering choices; these must not silently turn the business limit into 500 UTF-16 units or discard valid characters.
+
+### RC-4-A05 — I use one simple confirmation and current backend eligibility
+
+**Gap and superseded proposal:** AC1–AC3 does not require a separate refreshed review. Q05 originally proposed rejecting materially changed screen data and asking for fresh review/confirmation. I replaced that proposal: after a simple confirmation on Submit, continue withdrawal in the backend without that extra review.
+
+**My decision:** I use a separate reason-entry action and an explicit “Are you sure?” confirmation. Entry/edit/cancel changes nothing. The backend validates the current selected permit, reason, identity and A02/A03 eligibility under the transaction. A change in dates/status/revision since opening is not itself a stale-screen rejection if current eligibility still passes. If it no longer passes, I reject with no save; I do not force withdrawal through an ineligible state. Reauthentication never automatically submits. I require no withdrawal price preview, signed renewal quote or screen-revision token.
+
+**My reason and authority:** This follows my Q05 answer's simpler interaction. Q07's accepted latest-state checks protect the actual write; they do not reinstate the rejected review step. A concurrent renewal that commits first can therefore be followed by withdrawal if the latest permit is still future-start and ACTIVE/AWAITING_PAYMENT. The withdrawn state may differ from the officer's earlier snapshot; I accept that consequence and use the actual pre-withdrawal state in history.
+
+### RC-4-A06 — I capture one successful withdrawal atomically
+
+**Evidence and scope addition:** AC3 requires WITHDRAWN and reason history. Sarah asks who touched what (22 May, `clarifications.md` 64–67). RC-3's producer/capture decision covered renewals only.
+
+**My decision and authority:** Q06 accepts one successful-withdrawal event with full reason, actual previous/resulting status, authenticated staff ID/name and UTC action time. I save it and the status change together or roll back both. I reuse the JWT identity adapter, not a holder/client actor or fixed configured officer. I show the event in the general timeline, not the renewal-only history. I preserve dates, fees, prior events and honest legacy null metadata.
+
+**My reason and boundary:** I need the required reason and useful handover evidence without producing duplicate representations. I capture no new domain events for reads, editing, cancellation, failed/rejected attempts or duplicate replay; diagnostic logs are separate. I do not create a general audit platform, new role matrix or backfilled attribution.
+
+### RC-4-A07 — I share request coordination and make retries recover the saved outcome
+
+**Owner addition and authority:** In Q07 I accepted extending RC-3's Redis request lease to withdrawal, using the same per-permit lock identity for both actions, with database locking, latest-state guards and atomic writes. I retain the small one-API/H2 plus external Redis profile.
+
+**My decision:** I acquire coordination during confirmation, never while the officer types. Stable-operation retries return one recorded result instead of a second event; conflicting contents never replace its reason. New saves fail closed when required coordination is unavailable. A lost response is uncertain until resolved; an unlock/refresh failure after known commit does not undo the withdrawal. I preserve database guards against lease loss and do not claim Redis synchronizes independent databases.
+
+**Engineering interpretation:** I reuse the existing `rc3:renew:` plus hex-encoded canonical lowercase reference key for both mutation paths rather than create an incompatible withdrawal namespace. Its name is a retained implementation identifier, not an RC-4 business concept. I explicitly scope shared operation-receipt validation by event type so renewal receipts cannot be mistaken for withdrawals. I retain RC-3's renewal-only revision increment; withdrawal checks latest stored state and updates status only. These are additive integration requirements documented in RC-4, not silent edits to earlier artifacts or changes to renewal eligibility/pricing.
+
+### RC-4-A08 — I represent release in this register and leave external effects outside
+
+**Evidence and gap:** The story goal says the hall is released (`stories.md` 85–86), while AC3/AC4 supplies WITHDRAWN/history and no refund. The public portal (13–14) and payment processing (`clarifications.md` 109–110) are outside scope. No availability/invoice interface is supplied.
+
+**My decision and authority:** In Q08 I accepted WITHDRAWN plus its history as the exercise's register representation of release. I keep the permit searchable, preserve dates/all recorded charges/history, and refresh details/results with applied search context. I add no availability calendar, hall-inventory update, external notification/release/cancellation integration, refund, credit, invoice/payment adjustment or started-event cancellation. Council Use stays free and follows the same eligibility/reason/history rules.
+
+**My reason and limit:** I cannot claim a status change proves another system freed capacity or canceled an unpaid invoice. External booking/accounting/refund handling remains with its owners. No renewal cap/grace/payment-state rule is imported into withdrawal, and a missing hall rate does not prevent an action that calculates no charge.
+
+### RC-4 justified engineering choices
+
+| ID | My design and basis |
+|---|---|
+| RC-4-E01 | I add one authenticated confirmation endpoint with selected reference, operation UUID and reason. A05's simple confirmation needs no preview endpoint or old-screen revision contract. I reuse the existing JWT boundary and read-only detail handoff. |
+| RC-4-E02 | I use the successful history row as the immutable operation result, with a typed digest of normalized request contents and authenticated staff identity. AC3/A06/A07 justify atomic capture and same-operation recovery without a separate receipt/event table. |
+| RC-4-E03 | I add nullable withdrawal-reason storage and event-type-specific validation to the existing history model. Withdrawal requires reason/actor/time/status snapshots, leaves renewal-specific fields null and remains compatible with legacy rows and unchanged RC-2 payloads. |
+| RC-4-E04 | I share RC-3's existing permit-lock key/protocol and use a bounded serializable transaction with row locking, a fresh domain-clock check and guarded status update. Latest-state guards implement A05, not a comparison with the officer's earlier screen. |
+| RC-4-E05 | I pin a shared Unicode whitespace set, count code points and allow enough storage for supplementary characters. I put the complete reason in the recorded timeline summary as text so the unchanged read contract displays it. |
+| RC-4-E06 | I define isolated fictional future-start/Council Use fixtures and planned boundary/concurrency/failure checks, preserving earlier journeys' baseline records. Document/example checks are separate from runtime tests, an independent checker and Part 4 proof. |
+
+### RC-4 external confirmations and suspected issues
+
+| What I would ask | Who I would ask | Accepted working position / concern |
+|---|---|---|
+| What council time zone and actual event-start boundary apply? | BA + Ops/hall owner | A02 uses date-only UTC and treats the whole start day as started. I cannot infer event times. |
+| Is the input-status matrix complete, especially AWAITING_PAYMENT and inconsistent future-dated EXPIRED records? | BA + Ops, Finance as needed | A03 applies; no status repair or payment handling. |
+| Which external system actually releases availability or cancels unpaid invoices, and what integration is required later? | Booking-system owner + Finance/BA | A08 limits this exercise to register state/history. I do not claim external updates. |
+| What canonical permit mappings, Council Use classification and production identity/deployment contracts apply? | BA + legacy/Finance/staff-identity/engineering owners | Existing scoped assumptions and JWT/local Redis profile remain; no new aliases, roles, rates or infrastructure guarantees. |
+
+I suspect that the UTC start-day cutoff may differ from actual local event timing, that a future-dated EXPIRED row indicates inconsistent data, and that leaving external availability/invoices untouched can require operational follow-up. I cannot confirm those points from the supplied sources. I also accept that an eligible permit may change between viewing and confirmation under A05; I do not hide that limitation behind a stale-screen rejection. Local in-memory reset loses receipts, and Redis leases alone do not prove financial/data atomicity.
+
+### RC-4 propagation and retirement status
+
+I carried RC-4-A01–A08 and RC-4-E01–E06 into all four artifacts, with the functional source/decision matrix and technical reverse provenance/planned checks V01–V18. I reread the source stories and every clarification independently of the drafts, checked substantive coverage in applicable sections/diagram steps, and reviewed each introduced behavior, endpoint/field group, storage addition and mechanism for source, accepted-decision or justified engineering provenance.
+
+I checked negative rules, boundary/failure/recovery paths, no forced refreshed review, atomic capture, cross-action locking and typed operation replay. Local links, fenced blocks, JSON, diagram node references/ranges, traceability IDs, audience separation, receipt/timeline/read-field parity, source-backed fixture values, UTC date boundaries, Unicode reason-count/storage examples and the shared lock-key example passed document checks. Hash/text comparisons confirmed preservation of source/workflow files, all twelve earlier artifacts and the earlier permanent decision body.
+
+I retired the temporary RC-4 worksheet only after all eight answers had working positions, their substance/authority was preserved here and all four artifacts passed document review. I could not test Mermaid rendering because no renderer was available. These checks are agent review/document procedures, not a running application or an independently enforced requirements checker. I executed no authentication, Redis, database concurrency or end-to-end tests. I stopped at document completion and disclosed the deliberate code/Part 4 omission; external confirmations and suspected issues remain open under the accepted assumptions.
